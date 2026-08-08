@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Placar — Dashboard do Brasileirão</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <header class="scoreboard-bar">
+    <div class="scoreboard-bar__brand">
+      <span class="scoreboard-bar__dot"></span>
+      <h1>PLACAR</h1>
+    </div>
+
+    <div class="scoreboard-bar__controls">
+      <label for="competition-select" class="visually-hidden">Competição</label>
+      <select id="competition-select">
+        <option value="BSA">Brasileirão Série A</option>
+        <option value="CL">Champions League</option>
+        <option value="PL">Premier League</option>
+        <option value="WC">Copa do Mundo</option>
+      </select>
+
+      <span class="scoreboard-bar__status" id="status-indicator">
+        <span class="status-led" id="status-led"></span>
+        <span id="status-text">carregando…</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <section class="panel panel--table" aria-labelledby="table-title">
+      <div class="panel__head">
+        <h2 id="table-title">Classificação</h2>
+        <div class="legend">
+          <span class="legend__item"><i class="legend__swatch legend__swatch--libertadores"></i>Libertadores</span>
+          <span class="legend__item"><i class="legend__swatch legend__swatch--sula"></i>Sul-Americana</span>
+          <span class="legend__item"><i class="legend__swatch legend__swatch--rebaixamento"></i>Rebaixamento</span>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="standings" id="standings-table">
+          <thead>
+            <tr>
+              <th class="col-pos">#</th>
+              <th class="col-team">Time</th>
+              <th>P</th>
+              <th>J</th>
+              <th>V</th>
+              <th>E</th>
+              <th>D</th>
+              <th>SG</th>
+              <th class="col-form">Últimos</th>
+            </tr>
+          </thead>
+          <tbody id="standings-body">
+            <!-- linhas inseridas via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel panel--matches" aria-labelledby="matches-title">
+      <div class="panel__head">
+        <h2 id="matches-title">Jogos</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" data-tab="recent" role="tab" aria-selected="true">Resultados</button>
+          <button class="tab" data-tab="upcoming" role="tab" aria-selected="false">Próximos</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <select id="matchday-select">
+          <!-- opções de rodada, geradas via JS -->
+        </select>
+        <select id="team-select">
+          <option value="">Todos os times</option>
+          <!-- opções de time, geradas via JS -->
+        </select>
+      </div>
+
+      <ul class="match-list" id="match-list">
+        <!-- observar no jsJS -->
+      </ul>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>Dados: <a href="https://www.football-data.org" target="_blank" rel="noopener">football-data.org</a> · Projeto de estudo — <span id="footer-mode">modo demonstração</span></p>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
