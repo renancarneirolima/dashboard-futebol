@@ -1,141 +1,148 @@
-/*Renderiza a tabela de classificação e a lista de jogos */
+import { getCompetitionData } from './api.js';
+import { competitions, filtersFor, groupLabel, matchScore, matchesFor, matchWhen, phaseLabel, stageLabel, teamKey } from './model.mjs';
 
-const els = {
-  competitionSelect: document.getElementById("competition-select"),
-  statusLed: document.getElementById("status-led"),
-  statusText: document.getElementById("status-text"),
-  standingsBody: document.getElementById("standings-body"),
-  matchList: document.getElementById("match-list"),
-  tabs: document.querySelectorAll(".tab"),
-  footerMode: document.getElementById("footer-mode"),
+const find = id => document.getElementById(id);
+const competition = find('competition'), team = find('team'), round = find('round');
+const source = find('source'), retry = find('retry'), content = find('content');
+const params = new URLSearchParams(location.search);
+const isDemo = params.get('modo') === 'demo' || location.hostname.endsWith('.github.io');
+const cols = [['#','Posição'],['Clube'],['PTS','Pontos'],['J','Jogos'],['V','Vitórias'],['E','Empates'],['D','Derrotas'],['SG','Saldo de gols']];
+let data, controller;
+let initialized = false;
+
+const node = (tag, value, className) => {
+  const el = document.createElement(tag);
+  if (value != null) el.textContent = value;
+  if (className) el.className = className;
+  return el;
 };
 
-let currentData = null;
-let activeTab = "recent";
-
-function setStatus(state, text) {
-  els.statusLed.className = `status-led ${state === "live" ? "is-live" : state === "error" ? "is-error" : ""}`;
-  els.statusText.textContent = text;
-}
-
-/* Marca as zonas de classificação (Libertadores / Sul-Americana / Rebaixamento) de acordo com o total de times, segue a convenção da tabela do Brasileirão.
- */
-function zoneFor(position, total) {
-  if (total < 10) return null;
-  if (position <= 4) return "libertadores";
-  if (position <= 6) return "sula";
-  if (position > total - 4) return "rebaixamento";
-  return null;
-}
-
-function renderStandings(standings) {
-  els.standingsBody.innerHTML = "";
-
-  if (!standings || standings.length === 0) {
-    els.standingsBody.innerHTML = `
-      <tr><td colspan="9" class="empty-state">
-        Sem dados de classificação para esta competição no modo demonstração.
-      </td></tr>`;
-    return;
-  }
-
-  const total = standings.length;
-
-  standings.forEach((row) => {
-    const tr = document.createElement("tr");
-    const zone = zoneFor(row.position, total);
-    if (zone) tr.dataset.zone = zone;
-
-    tr.innerHTML = `
-      <td class="col-pos"><span class="pos-badge">${row.position}</span></td>
-      <td class="col-team">${row.team}</td>
-      <td>${row.points}</td>
-      <td>${row.playedGames}</td>
-      <td>${row.won}</td>
-      <td>${row.draw}</td>
-      <td>${row.lost}</td>
-      <td>${row.goalDifference > 0 ? "+" : ""}${row.goalDifference}</td>
-      <td class="col-form">—</td>
-    `;
-    els.standingsBody.appendChild(tr);
+function tableFor(group) {
+  const caption = groupLabel(group.group) || stageLabel(group.stage);
+  const root = node('div',null,'table-scroll');
+  const table = node('table');
+  table.setAttribute('aria-label',caption || 'Classificação geral');
+  if (caption && group.stage !== 'REGULAR_SEASON') table.append(node('caption',caption));
+  const header = table.createTHead().insertRow();
+  cols.forEach(([name,full],i) => {
+    const th = node('th',null,i === 1 ? 'team-name' : '');
+    th.scope = 'col';
+    if (full) { const abbr = node('abbr',name); abbr.title=full; th.append(abbr); th.setAttribute('aria-label',full); }
+    else th.textContent = name;
+    header.append(th);
   });
-}
-
-function formatDate(isoDate) {
-  const d = new Date(`${isoDate}T00:00:00`);
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-}
-
-function renderMatches() {
-  const matches = currentData?.[activeTab] ?? [];
-  els.matchList.innerHTML = "";
-
-  if (matches.length === 0) {
-    els.matchList.innerHTML = `<li class="empty-state">Nenhum jogo para mostrar.</li>`;
-    return;
-  }
-
-  matches.forEach((m) => {
-    const li = document.createElement("li");
-    li.className = "match-card";
-
-    const scoreText =
-      activeTab === "recent" && m.homeScore != null
-        ? `${m.homeScore} — ${m.awayScore}`
-        : "vs";
-
-    li.innerHTML = `
-      <span class="match-card__team">${m.home}</span>
-      <span class="match-card__score">${scoreText}</span>
-      <span class="match-card__team match-card__team--away">${m.away}</span>
-      <span class="match-card__meta">${formatDate(m.date)}</span>
-    `;
-    els.matchList.appendChild(li);
-  });
-}
-
-function bindTabs() {
-  els.tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      els.tabs.forEach((t) => {
-        t.classList.remove("is-active");
-        t.setAttribute("aria-selected", "false");
-      });
-      tab.classList.add("is-active");
-      tab.setAttribute("aria-selected", "true");
-      activeTab = tab.dataset.tab;
-      renderMatches();
+  const body = table.createTBody();
+  for (const row of group.table) {
+    const tr = body.insertRow();
+    if (team.value && team.value === teamKey(row.team)) tr.dataset.selected = '';
+    const values = [row.position,row.team?.name ?? 'A definir',row.points,row.playedGames,row.won,row.draw,row.lost,row.goalDifference];
+    values.forEach((value,i) => {
+      const cell = node(i===1?'th':'td', value == null ? '–' : (i === 7 && value > 0 ? '+' : '') + value,
+        i===1?'team-name':i===2?'points':'');
+      if (i===1) cell.scope='row';
+      tr.append(cell);
     });
-  });
+  }
+  root.append(table);
+  return root;
 }
 
-async function loadCompetition(code) {
-  setStatus("loading", "carregando…");
-  try {
-    currentData = await FootballAPI.getCompetitionData(code);
-    renderStandings(currentData.standings);
-    renderMatches();
+function empty(message) { return node('p',message,'empty'); }
+function matchCard(m) {
+  const article = node('article',null,'match');
+  const meta = node('div',null,'match-meta');
+  const phase = [phaseLabel(m),groupLabel(m.group)].filter(Boolean).join(' · ');
+  meta.append(node('span',phase),node('span',matchWhen(m)));
+  const body = node('div',null,'match-body');
+  const {label,detail} = matchScore(m);
+  body.append(node('span',m.homeTeam?.shortName || m.homeTeam?.name || 'A definir'),
+    node('span',label,'score'),node('span',m.awayTeam?.shortName || m.awayTeam?.name || 'A definir'));
+  article.append(meta,body);
+  if (detail) article.append(node('p',detail,'score-detail'));
+  return article;
+}
 
-    if (currentData.source === "api") {
-      setStatus("live", "dados ao vivo");
-      els.footerMode.textContent = "conectado à API";
-    } else {
-      setStatus("demo", "modo demonstração");
-      els.footerMode.textContent = "modo demonstração — proxy indisponível no momento";
+function render() {
+  const tables = find('tables');
+  tables.replaceChildren(...(data.tables.length ? data.tables.map(tableFor) : [empty('Não há classificação disponível para esta competição.')]));
+  for (const scroller of tables.children) {
+    if (scroller.scrollWidth > scroller.clientWidth) {
+      scroller.tabIndex=0;
+      scroller.setAttribute('role','region');
+      scroller.setAttribute('aria-label','Tabela com rolagem horizontal');
     }
-  } catch (err) {
-    console.error(err);
-    setStatus("error", "erro ao carregar dados");
-    renderStandings([]);
+  }
+  const {recent,upcoming} = matchesFor(data.matches,team.value,round.value);
+  find('upcoming').replaceChildren(...(upcoming.length ? upcoming.map(matchCard) : [empty('Nenhum jogo agendado para esta seleção.')]));
+  find('recent').replaceChildren(...(recent.length ? recent.map(matchCard) : [empty('Nenhum resultado para esta seleção.')]));
+}
+
+function setOptions(select, options, placeholder, selected) {
+  select.replaceChildren(new Option(placeholder,''),...options.map(([value,label]) => new Option(label,value)));
+  select.disabled = !options.length;
+  if (options.some(([value]) => value === selected)) select.value = selected;
+}
+
+function syncURL() {
+  const url = new URL(location.href);
+  for (const [key,value] of [['competicao',competition.value],['time',team.value],['rodada',round.value]]) {
+    if (value) url.searchParams.set(key,value);
+    else url.searchParams.delete(key);
+  }
+  history.replaceState(null,'',url);
+}
+
+try {
+  const stored = localStorage.getItem('placar:competition');
+  const initial = params.get('competicao') || (params.has('time') || params.has('rodada') ? 'BSA' : stored);
+  if (Object.hasOwn(competitions,initial)) competition.value = initial;
+} catch {
+  if (Object.hasOwn(competitions,params.get('competicao'))) competition.value = params.get('competicao');
+}
+
+async function load({keepFilters=false}={}) {
+  controller?.abort();
+  const request = controller = new AbortController();
+  const code = competition.value;
+  const choice = keepFilters ? [team.value,round.value] : initialized ? ['',''] : [params.get('time'),params.get('rodada')];
+  data = undefined;
+  retry.hidden=true;
+  source.textContent='Carregando competição…';
+  delete source.dataset.kind;
+  content.setAttribute('aria-busy','true');
+  for (const id of ['tables','upcoming','recent']) find(id).replaceChildren();
+  setOptions(team,[],'Todos os times','');
+  setOptions(round,[],'Todas','');
+  try {
+    const result = await getCompetitionData(code,{signal:request.signal,demo:isDemo});
+    if (request.signal.aborted) return;
+    data = result;
+    const {teams,rounds} = filtersFor(data);
+    setOptions(team,teams,'Todos os times',choice[0]);
+    setOptions(round,rounds,'Todas',choice[1]);
+    source.dataset.kind=data.source;
+    source.textContent = data.source === 'api' ? 'Fonte: Football-Data.org · Horários de Brasília · Os dados podem ter atraso' :
+      data.fallback ? 'Fonte indisponível no momento · Demonstração com dados fictícios' :
+      'Modo demonstração · Dados fictícios, não representam partidas reais · Horários de Brasília';
+    retry.hidden=!data.fallback;
+    render();
+    initialized=true;
+    syncURL();
+  } catch {
+    if (request.signal.aborted) return;
+    content.querySelectorAll('.match-list,#tables').forEach(section => section.replaceChildren(empty('Dados indisponíveis.')));
+    source.textContent='Não foi possível carregar a competição.';
+    retry.hidden=false;
+  } finally {
+    if (!request.signal.aborted) content.setAttribute('aria-busy','false');
   }
 }
 
-function init() {
-  bindTabs();
-  els.competitionSelect.addEventListener("change", (e) => {
-    loadCompetition(e.target.value);
-  });
-  loadCompetition(els.competitionSelect.value);
-}
-
-document.addEventListener("DOMContentLoaded", init);
+competition.addEventListener('change',() => {
+  try { localStorage.setItem('placar:competition',competition.value); } catch {}
+  initialized=true;
+  load();
+});
+for (const field of [team,round]) field.addEventListener('change',() => { if (data) { render(); syncURL(); } });
+retry.addEventListener('click',() => load({keepFilters:true}));
+load();

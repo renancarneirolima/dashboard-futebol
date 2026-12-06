@@ -1,103 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Placar — Dashboard do Brasileirão</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Classificação, resultados e próximos jogos em um só lugar.">
+<meta name="theme-color" content="#0b1411">
+<link rel="icon" href="./assets/bola.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./css/style.css?v=2">
+<title>Placar | Dashboard de Futebol</title>
+<script type="module" src="./js/app.js?v=2"></script>
 </head>
 <body>
-
-  <header class="scoreboard-bar">
-    <div class="scoreboard-bar__brand">
-      <span class="scoreboard-bar__dot"></span>
-      <h1>PLACAR</h1>
-    </div>
-
-    <div class="scoreboard-bar__controls">
-      <label for="competition-select" class="visually-hidden">Competição</label>
-      <select id="competition-select">
-        <option value="BSA">Brasileirão Série A</option>
-        <option value="CL">Champions League</option>
-        <option value="PL">Premier League</option>
-        <option value="WC">Copa do Mundo</option>
-      </select>
-
-      <span class="scoreboard-bar__status" id="status-indicator">
-        <span class="status-led" id="status-led"></span>
-        <span id="status-text">carregando…</span>
-      </span>
-    </div>
-  </header>
-
-  <main class="layout">
-
-    <section class="panel panel--table" aria-labelledby="table-title">
-      <div class="panel__head">
-        <h2 id="table-title">Classificação</h2>
-        <div class="legend">
-          <span class="legend__item"><i class="legend__swatch legend__swatch--libertadores"></i>Libertadores</span>
-          <span class="legend__item"><i class="legend__swatch legend__swatch--sula"></i>Sul-Americana</span>
-          <span class="legend__item"><i class="legend__swatch legend__swatch--rebaixamento"></i>Rebaixamento</span>
-        </div>
-      </div>
-
-      <div class="table-scroll">
-        <table class="standings" id="standings-table">
-          <thead>
-            <tr>
-              <th class="col-pos">#</th>
-              <th class="col-team">Time</th>
-              <th>P</th>
-              <th>J</th>
-              <th>V</th>
-              <th>E</th>
-              <th>D</th>
-              <th>SG</th>
-              <th class="col-form">Últimos</th>
-            </tr>
-          </thead>
-          <tbody id="standings-body">
-            <!-- linhas inseridas via JS -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel panel--matches" aria-labelledby="matches-title">
-      <div class="panel__head">
-        <h2 id="matches-title">Jogos</h2>
-        <div class="tabs" role="tablist">
-          <button class="tab is-active" data-tab="recent" role="tab" aria-selected="true">Resultados</button>
-          <button class="tab" data-tab="upcoming" role="tab" aria-selected="false">Próximos</button>
-        </div>
-      </div>
-
-      <div class="filters">
-        <select id="matchday-select">
-          <!-- opções de rodada, geradas via JS -->
-        </select>
-        <select id="team-select">
-          <option value="">Todos os times</option>
-          <!-- opções de time, geradas via JS -->
-        </select>
-      </div>
-
-      <ul class="match-list" id="match-list">
-        <!-- observar no jsJS -->
-      </ul>
-    </section>
-
-  </main>
-
-  <footer class="app-footer">
-    <p>Dados: <a href="https://www.football-data.org" target="_blank" rel="noopener">football-data.org</a> · Projeto de estudo — <span id="footer-mode">modo demonstração</span></p>
-  </footer>
-
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
+<a class="skip" href="#conteudo">Pular para o painel</a>
+<header class="top"><div class="wrap top-inner"><a class="brand" href="./"><img src="./assets/bola.svg" width="36" height="36" alt=""> PLACAR<span>.</span></a><span class="top-note">DASHBOARD DE FUTEBOL</span></div></header>
+<main class="wrap" id="conteudo">
+<section class="hero" aria-labelledby="titulo">
+<div class="pitch" aria-hidden="true"><svg viewBox="0 0 480 300" fill="none"><rect x="26" y="25" width="428" height="250" rx="3"/><path d="M240 25v250M26 85h70v130H26m428-130h-70v130h70M26 116h28v68H26m428-68h-28v68h28"/><circle cx="240" cy="150" r="46"/><circle cx="240" cy="150" r="3"/><circle cx="72" cy="150" r="3"/><circle cx="408" cy="150" r="3"/></svg></div>
+<div class="hero-content"><p class="eyebrow"><span></span> CENTRAL DO FUTEBOL</p><h1 id="titulo">O jogo em<br>um só lugar<span>.</span></h1><p class="lede">Classificação, resultados e agenda das suas competições.</p></div>
+</section>
+<section class="toolbar" aria-label="Controles do painel">
+<div class="field league"><label for="competition">Competição</label><select id="competition"><option value="BSA">Brasileirão Série A</option><option value="CL">Champions League</option><option value="PL">Premier League</option><option value="WC">Copa do Mundo</option></select></div>
+<div class="field"><label for="team">Time</label><select id="team" disabled><option value="">Todos os times</option></select></div>
+<div class="field"><label for="round">Rodada ou fase</label><select id="round" disabled><option value="">Todas</option></select></div>
+</section>
+<div class="source" id="source" role="status">Carregando painel…</div>
+<button type="button" id="retry" class="retry" hidden>Tentar novamente</button>
+<nav class="shortcuts" aria-label="Ir para seção"><a href="#class-title">Classificação</a><a href="#agenda-title">Agenda</a><a href="#result-title">Resultados</a></nav>
+<div id="content" class="layout" aria-busy="true">
+<section class="panel standings" aria-labelledby="class-title"><div class="panel-head"><p class="eyebrow">TORNEIO</p><h2 id="class-title">Classificação</h2><p class="panel-note">A tabela não muda com o filtro de rodada.</p></div><div id="tables"></div></section>
+<div class="side">
+<section class="panel" aria-labelledby="agenda-title"><div class="panel-head"><p class="eyebrow">AGENDA</p><h2 id="agenda-title">Próximos jogos</h2></div><div id="upcoming" class="match-list"></div></section>
+<section class="panel" aria-labelledby="result-title"><div class="panel-head"><p class="eyebrow">PLACARES</p><h2 id="result-title">Resultados recentes</h2></div><div id="recent" class="match-list"></div></section>
+</div>
+</div>
+<noscript><p>Ative o JavaScript para usar o painel.</p></noscript>
+</main>
+<footer class="wrap footer"><div><strong>PLACAR.</strong> <span>Projeto independente de portfólio</span></div><div><a href="https://www.football-data.org/">Football-Data.org</a><a href="https://github.com/renancarneirolima/dashboard-futebol">Código no GitHub ↗</a></div></footer>
 </body>
 </html>
